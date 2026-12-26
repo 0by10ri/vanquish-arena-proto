@@ -67,7 +67,8 @@ export function stepSimulation(s: SimState, input: InputFrame, rawDt: number) {
     p.meleeCooldown = 0.55
     s.events.push({ type: 'melee', at: { ...p.pos, y: 0.15 } })
   }
-  const speed = p.boostActive ? BOOST_SPEED : moving ? SPEED : 0
+  const mag = Math.min(1, Math.hypot(input.forward, input.right))
+  const speed = p.boostActive ? BOOST_SPEED : moving ? SPEED * mag : 0
   const burst = Math.min(p.evadeTime, worldDt)
   move(p.pos, add(add(zero(), p.evadeDir, burst * EVADE_SPEED), dir, speed * (worldDt-burst)), PLAYER_RADIUS)
   p.evadeTime -= burst

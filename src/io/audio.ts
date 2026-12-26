@@ -38,11 +38,8 @@ export class GameAudio {
   }
 
   toggle() {
-    if (!this.ctx || this.ctx.state === 'closed') return
-    this.unlock()
-    if (!this.ctx) return
     this.muted = !this.muted
-    this.master.gain.value = this.muted ? 0 : 0.28
+    if (this.ctx && this.ctx.state !== 'closed') this.master.gain.value = this.muted ? 0 : 0.28
   }
 
   private tone(from: number, to: number, seconds: number, type: OscillatorType = 'sine') {

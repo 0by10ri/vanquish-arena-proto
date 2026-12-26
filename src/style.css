@@ -12,16 +12,22 @@
   font: 16px system-ui, sans-serif;
 }
 * { box-sizing: border-box }
+[hidden] { display: none !important }
 body { margin: 0; overflow: hidden }
-canvas, main, section, .shade { position: fixed; inset: 0; width: 100%; height: 100% }
+body, canvas, main, section, .shade { height: 100vh; height: 100dvh }
+body, main, #touch { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+canvas, main, section, .shade { position: fixed; inset: 0; width: 100% }
+canvas, .playing, #touch { touch-action: none }
+section, article { touch-action: pan-y }
 main { pointer-events: none; --energy: var(--hud-accent) }
 .low { --energy: var(--hud-warn) }
 .hot { --energy: var(--hud-danger) }
 header, .sight, section, .shade, button { transition: 140ms ease }
 header, .sight { position: absolute; left: 50%; opacity: 0 }
 header {
-  top: 3%; transform: translateX(-50%); display: flex; justify-content: space-around;
-  align-items: center; width: min(96%, 540px); padding: 10px 12px; gap: 8px; white-space: nowrap;
+  top: calc(env(safe-area-inset-top) + 3%); left: env(safe-area-inset-left); right: env(safe-area-inset-right);
+  margin: auto; display: flex; justify-content: space-around;
+  align-items: center; width: min(calc(96% - env(safe-area-inset-left) - env(safe-area-inset-right)), 540px); padding: 10px 12px; gap: 8px; white-space: nowrap;
   background: var(--hud-surface); border: 1px solid var(--hud-border);
   color: var(--hud-muted); text-transform: uppercase; font: bold clamp(9px, 2.6vw, 14px) monospace;
 }
@@ -43,7 +49,7 @@ small { letter-spacing: 0.16em; font: bold 12px monospace }
 h1 { margin: 10px 0; font: italic 900 clamp(22px, 9vw, 60px)/1 system-ui; text-transform: uppercase; letter-spacing: -0.055em }
 p { font-size: 15px }
 .controls { color: var(--hud-muted); font: 14px/1.9 monospace; margin: 22px 0 }
-button { border: none; padding: 14px; width: 100%; background: var(--hud-accent); color: var(--hud-ground); text-transform: uppercase; font-weight: 900; letter-spacing: 0.16em; cursor: pointer }
+button { border: none; min-height: 44px; padding: 14px; width: 100%; background: var(--hud-accent); color: var(--hud-ground); text-transform: uppercase; font-weight: 900; letter-spacing: 0.16em; cursor: pointer }
 button:hover { background: var(--hud-text) }
 button:disabled { opacity: 0.5; cursor: default }
 canvas:focus { outline: none }
@@ -54,11 +60,36 @@ progress { width: clamp(40px, 10vw, 80px); accent-color: var(--hud-accent); vert
 .hot strong { background: var(--hud-ground); padding: 4px; border: 1px solid var(--hud-danger); border-radius: 2px }
 section { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) }
 article { max-height: 100%; overflow-y: auto }
+#touch { position: absolute; inset: 0; display: none; pointer-events: none; --bottom: calc(env(safe-area-inset-bottom) + 16px); --right: calc(env(safe-area-inset-right) + 12px) }
+.touch.playing #touch { display: block; pointer-events: auto }
+#stick, #knob { position: absolute; border-radius: 50%; pointer-events: none }
+#stick { left: calc(env(safe-area-inset-left) + 12px); bottom: var(--bottom); width: 104px; height: 104px; outline: 2px solid var(--hud-border); background: #101b2844 }
+#knob { inset: 32px; background: var(--hud-accent); opacity: 0.65 }
+#touch button {
+  width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 2px solid var(--hud-accent);
+  background: rgba(14, 22, 34, 0.58); color: var(--hud-text); box-shadow: inset 0 0 0 32px #0002, 0 0 0 1px var(--hud-ground);
+  font: 900 10px system-ui, sans-serif; letter-spacing: 0; text-shadow: 0 1px 2px #000;
+}
+#touch #pause {
+  position: absolute; top: calc(env(safe-area-inset-top) + 3% + 48px); right: var(--right);
+  width: 62px; height: 44px; border-radius: 8px; background: var(--hud-surface);
+}
+.actions {
+  position: absolute; bottom: var(--bottom); right: var(--right); display: grid;
+  grid-template-columns: 48px 64px 48px; gap: 8px; place-items: center;
+}
+#touch [data-role="aimBtn"] { grid-column: 2; width: 64px; border-radius: 24px }
+#touch [data-role="fire"] { width: 64px; height: 64px; font-size: 13px; border-width: 3px }
+.hot #touch :where([data-role="boost"], [data-role="aimBtn"], [data-role="melee"]) {
+  --hud-accent: var(--hud-warn); color: var(--hud-warn); background: var(--hud-surface); border-color: var(--hud-danger);
+  box-shadow: 0 0 0 1px var(--hud-ground);
+}
+#touch button.active { background: var(--hud-accent); color: var(--hud-ground); text-shadow: none; box-shadow: none }
 #records { color: var(--hud-accent); font: bold 13px/1.6 monospace }
 #mute { margin-top: 8px; color: var(--hud-text); background: transparent; border: 1px solid var(--hud-border) }
 button:focus-visible { outline: 2px solid white; outline-offset: 2px }
 @media (max-width: 768px), (max-height: 440px) {
-  header { top: 6px; font-size: clamp(9px, 2.5vw, 12px) }
+  header { top: calc(env(safe-area-inset-top) + 6px); font-size: clamp(9px, 2.5vw, 12px) }
   .sight { width: min(108px, 36vh) }
   .controls { margin: 12px 0; font-size: 12px }
 }
