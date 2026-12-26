@@ -14,12 +14,34 @@ export function loadRecords(): Records {
   return { bestScore: 0, bestClearTime: null }
 }
 
+function mergeRecords(a: Records, b: Records): Records {
+  const times = [a.bestClearTime, b.bestClearTime]
+    .filter((time): time is number => time !== null && Number.isFinite(time) && time >= 0)
+  return {
+    bestScore: Math.max(a.bestScore, b.bestScore),
+    bestClearTime: times.length ? Math.min(...times) : null,
+  }
+}
+
 export function recordRun(records: Records, s: SimState) {
   if (s.phase !== 'Victory' && s.phase !== 'GameOver') return
-  const persisted = loadRecords()
-  records.bestScore = Math.max(persisted.bestScore, records.bestScore, s.score)
-  const times = [persisted.bestClearTime, records.bestClearTime, s.phase === 'Victory' ? s.elapsed : null]
-    .filter((time): time is number => time !== null && Number.isFinite(time) && time >= 0)
-  records.bestClearTime = times.length ? Math.min(...times) : null
-  try { localStorage.setItem(key, JSON.stringify(records)) } catch { /* Keep session records. */ }
+  Object.assign(records, mergeRecords(records, {
+    bestScore: s.score,
+    bestClearTime: s.phase === 'Victory' ? s.elapsed : null,
+  }))
+
+  function persist() {
+    const persisted = loadRecords()
+    const merged = mergeRecords(persisted, records)
+    Object.assign(records, merged)
+    if (merged.bestScore !== persisted.bestScore || merged.bestClearTime !== persisted.bestClearTime) {
+      try { localStorage.setItem(key, JSON.stringify(merged)) } catch { /* Keep session records. */ }
+    }
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+    navigator.locks.request(key, () => persist()).catch(() => persist())
+  } else {
+    persist()
+  }
 }
