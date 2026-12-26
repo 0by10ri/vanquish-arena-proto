@@ -50,20 +50,21 @@ export function createHud(root: HTMLElement, action: (restart: boolean, mode: In
   mute.onclick = () => audio.toggle()
   const controls = root.querySelector('.controls')!, desktopHints = controls.innerHTML
   const touchHints = 'Left stick move · Drag right / buttons to aim · Hold BOOST + AIM/AR for slow-mo · SHOOT / EVADE / MELEE'
-  if (matchMedia('(pointer: coarse)').matches) controls.textContent = touchHints
-  let currentMode: InputMode = 'desktop'
+  let renderedMode: InputMode | undefined
   let lastPointerType = ''
   button.onpointerdown = e => { lastPointerType = e.pointerType }
   button.onpointercancel = button.onkeydown = () => { lastPointerType = '' }
   button.onclick = () => {
     const mode = lastPointerType === 'touch' ? 'touch' : 'desktop'
-    currentMode = mode
-    root.classList.toggle('touch', currentMode === 'touch')
-    controls.innerHTML = currentMode === 'touch' ? touchHints : desktopHints
     lastPointerType = ''
     action(previous !== 'Paused', mode)
   }
-  return (s: SimState, notice = '', unavailable = false) => {
+  return (s: SimState, notice: string, unavailable: boolean, mode: InputMode) => {
+    if (renderedMode !== mode) {
+      root.classList.toggle('touch', mode === 'touch')
+      controls.innerHTML = mode === 'touch' ? touchHints : desktopHints
+      renderedMode = mode
+    }
     const p = s.player, hot = p.condition === 'Overheated', active = s.phase === 'Active'
     root.classList.toggle('playing', active)
     root.classList.toggle('ar', active && p.arActive)

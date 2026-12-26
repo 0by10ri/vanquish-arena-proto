@@ -5,7 +5,8 @@ import { STICK_RADIUS, TouchController, type TouchRole } from './touch'
 export type InputMode = 'desktop' | 'touch'
 
 export class Input {
-  private mode: InputMode = 'desktop'
+  private currentMode: InputMode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'desktop'
+  get mode(): InputMode { return this.currentMode }
   private touch = new TouchController()
   private surface = document.querySelector<HTMLElement>('#touch')!
   private knob = document.querySelector<HTMLElement>('#knob')!
@@ -44,7 +45,7 @@ export class Input {
       const button = target.closest<HTMLButtonElement>('[data-role]')
       if (!button && target.closest('#pause')) return interrupt()
       const { pointerId, clientX: x, clientY: y } = e
-      surface.setPointerCapture(pointerId)
+      try { surface.setPointerCapture(pointerId) } catch {}
       this.captured.set(pointerId, button)
       if (button) {
         this.touch.down(pointerId, button.dataset.role as TouchRole, x, y)
@@ -104,7 +105,7 @@ export class Input {
 
   setMode(mode: InputMode) {
     this.clear()
-    this.mode = mode
+    this.currentMode = mode
     this.surface.hidden = mode !== 'touch'
   }
 
@@ -128,7 +129,7 @@ export class Input {
     this.tap = this.evade = this.melee = false
     for (const [id, button] of this.captured) {
       button?.classList.remove('active')
-      if (this.surface.hasPointerCapture(id)) this.surface.releasePointerCapture(id)
+      try { this.surface.releasePointerCapture(id) } catch {}
     }
     this.captured.clear()
     this.touch.reset()

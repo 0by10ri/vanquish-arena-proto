@@ -30,7 +30,7 @@ class GameApp {
         else this.resize()
       })
     } catch {
-      this.hud(this.state, 'WebGL 2 unavailable. Enable hardware acceleration and reload.', true)
+      this.hud(this.state, 'WebGL 2 unavailable. Enable hardware acceleration and reload.', true, matchMedia('(pointer: coarse)').matches ? 'touch' : 'desktop')
       return
     }
     this.input = new Input(this.canvas, this.pause, mode => this.start(true, mode), this.locked, this.failed)
@@ -119,7 +119,7 @@ class GameApp {
     }
     if (!this.lost) this.scene!.render(s, dt)
     s.events.length = 0
-    this.hud(s, this.lost ? 'Graphics context lost. Waiting for restoration…' : this.notice, this.lost || !!this.pending)
+    this.hud(s, this.lost ? 'Graphics context lost. Waiting for restoration…' : this.notice, this.lost || !!this.pending, this.input!.mode)
     this.raf = requestAnimationFrame(this.frame)
   }
 
