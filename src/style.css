@@ -1,0 +1,74 @@
+:root {
+  --hud-ground: #0b1018;
+  --hud-surface: rgba(14, 22, 34, 0.88);
+  --hud-border: rgba(112, 192, 255, 0.36);
+  --hud-text: #f0f7ff;
+  --hud-muted: #a6bdd6;
+  --hud-accent: #38e8ff;
+  --hud-warn: #ffb830;
+  --hud-danger: #ff4d5e;
+  background: var(--hud-ground);
+  color: var(--hud-text);
+  font: 16px system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: 0; overflow: hidden }
+canvas, main, section, .shade { position: fixed; inset: 0; width: 100%; height: 100% }
+main { pointer-events: none; --energy: var(--hud-accent) }
+.low { --energy: var(--hud-warn) }
+.hot { --energy: var(--hud-danger) }
+header, .sight, section, .shade, button { transition: 140ms ease }
+header, .sight { position: absolute; left: 50%; opacity: 0 }
+header {
+  top: 3%; transform: translateX(-50%); display: flex; justify-content: space-around;
+  align-items: center; width: min(96%, 540px); padding: 10px 12px; gap: 8px; white-space: nowrap;
+  background: var(--hud-surface); border: 1px solid var(--hud-border);
+  color: var(--hud-muted); text-transform: uppercase; font: bold clamp(9px, 2.6vw, 14px) monospace;
+}
+b, time, small { color: var(--hud-accent) }
+.sight { top: 50%; transform: translate(-50%, -50%); width: min(132px, 95vw); text-align: center; filter: drop-shadow(0 1px 2px #000) }
+svg { display: block; fill: none; stroke: #111b29; stroke-width: 3 }
+use { stroke: var(--energy) }
+.cross { stroke: white; stroke-width: 1.6 }
+strong { position: absolute; left: 0; width: 100%; color: var(--energy); font: bold 13px monospace }
+.shade { opacity: 0; background: radial-gradient(transparent 33%, #008dff66) }
+.ar .shade, .playing .sight, .playing header { opacity: 1 }
+section { display: grid; place-items: center; padding: 12px; background: #070f1d66; overflow: auto; pointer-events: auto }
+.playing section { opacity: 0; pointer-events: none }
+article {
+  width: min(100%, 490px); min-width: 0; padding: clamp(18px, 5vw, 44px); overflow-wrap: anywhere;
+  background: var(--hud-surface); border: 1px solid var(--hud-border); border-top: 3px solid var(--hud-accent);
+}
+small { letter-spacing: 0.16em; font: bold 12px monospace }
+h1 { margin: 10px 0; font: italic 900 clamp(22px, 9vw, 60px)/1 system-ui; text-transform: uppercase; letter-spacing: -0.055em }
+p { font-size: 15px }
+.controls { color: var(--hud-muted); font: 14px/1.9 monospace; margin: 22px 0 }
+button { border: none; padding: 14px; width: 100%; background: var(--hud-accent); color: var(--hud-ground); text-transform: uppercase; font-weight: 900; letter-spacing: 0.16em; cursor: pointer }
+button:hover { background: var(--hud-text) }
+button:disabled { opacity: 0.5; cursor: default }
+canvas:focus { outline: none }
+progress { width: clamp(40px, 10vw, 80px); accent-color: var(--hud-accent); vertical-align: middle }
+.ar .shade { backdrop-filter: saturate(0.75) }
+.damage { position: absolute; inset: 0; opacity: var(--damage); background: radial-gradient(transparent 38%, #ff1336bd) }
+.ar .sight { transform: translate(-50%, -50%) scale(0.88) }
+.hot strong { background: var(--hud-ground); padding: 4px; border: 1px solid var(--hud-danger); border-radius: 2px }
+section { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) }
+article { max-height: 100%; overflow-y: auto }
+#records { color: var(--hud-accent); font: bold 13px/1.6 monospace }
+#mute { margin-top: 8px; color: var(--hud-text); background: transparent; border: 1px solid var(--hud-border) }
+button:focus-visible { outline: 2px solid white; outline-offset: 2px }
+@media (max-width: 768px), (max-height: 440px) {
+  header { top: 6px; font-size: clamp(9px, 2.5vw, 12px) }
+  .sight { width: min(108px, 36vh) }
+  .controls { margin: 12px 0; font-size: 12px }
+}
+@media (max-width: 390px) {
+  header { padding: 7px 6px; gap: 4px }
+  progress { width: 34px }
+  header span:nth-child(2), #sound { display: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important }
+  .ar .sight { transform: translate(-50%, -50%) }
+  .damage { opacity: calc(var(--damage) * 0.35) }
+}
