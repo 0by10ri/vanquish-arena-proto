@@ -16,7 +16,10 @@ export function loadRecords(): Records {
 
 export function recordRun(records: Records, s: SimState) {
   if (s.phase !== 'Victory' && s.phase !== 'GameOver') return
-  records.bestScore = Math.max(records.bestScore, s.score)
-  if (s.phase === 'Victory') records.bestClearTime = Math.min(records.bestClearTime ?? Infinity, s.elapsed)
+  const persisted = loadRecords()
+  records.bestScore = Math.max(persisted.bestScore, records.bestScore, s.score)
+  const times = [persisted.bestClearTime, records.bestClearTime, s.phase === 'Victory' ? s.elapsed : null]
+    .filter((time): time is number => time !== null && Number.isFinite(time) && time >= 0)
+  records.bestClearTime = times.length ? Math.min(...times) : null
   try { localStorage.setItem(key, JSON.stringify(records)) } catch { /* Keep session records. */ }
 }

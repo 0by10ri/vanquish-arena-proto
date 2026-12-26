@@ -11,32 +11,43 @@ export class GameAudio {
   private hot = false
 
   unlock() {
-    if (!window.AudioContext) return
-    if (!this.ctx) {
-      const ctx = this.ctx = new AudioContext()
-      this.filter = ctx.createBiquadFilter()
-      this.master = ctx.createGain()
-      this.master.gain.value = this.muted ? 0 : 0.28
-      this.filter.connect(this.master).connect(ctx.destination)
-      this.hum = ctx.createOscillator()
-      this.hum.type = 'sawtooth'
-      this.thrust = ctx.createGain()
-      this.thrust.gain.value = 0
-      this.hum.connect(this.thrust).connect(this.filter)
-      this.hum.start()
+    let ctx = this.ctx
+    try {
+      if (!ctx) {
+        if (!window.AudioContext) return
+        ctx = new AudioContext()
+        const filter = ctx.createBiquadFilter(), master = ctx.createGain()
+        master.gain.value = this.muted ? 0 : 0.28
+        filter.connect(master).connect(ctx.destination)
+        const hum = ctx.createOscillator(), thrust = ctx.createGain()
+        hum.type = 'sawtooth'
+        thrust.gain.value = 0
+        hum.connect(thrust).connect(filter)
+        hum.start()
+        this.filter = filter
+        this.master = master
+        this.hum = hum
+        this.thrust = thrust
+        this.ctx = ctx
+      }
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
+    } catch {
+      this.ctx = undefined
+      try { void ctx?.close().catch(() => {}) } catch { /* Audio unavailable. */ }
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {})
   }
 
   toggle() {
-    this.muted = !this.muted
+    if (!this.ctx || this.ctx.state === 'closed') return
     this.unlock()
-    if (this.ctx) this.master.gain.value = this.muted ? 0 : 0.28
+    if (!this.ctx) return
+    this.muted = !this.muted
+    this.master.gain.value = this.muted ? 0 : 0.28
   }
 
   private tone(from: number, to: number, seconds: number, type: OscillatorType = 'sine') {
-    const ctx = this.ctx!
-    if (this.muted || this.voices.size >= 12) return
+    const ctx = this.ctx
+    if (!ctx || ctx.state === 'closed' || this.muted || this.voices.size >= 12) return
     const osc = ctx.createOscillator(), gain = ctx.createGain(), now = ctx.currentTime
     osc.type = type
     osc.frequency.setValueAtTime(from, now).exponentialRampToValueAtTime(to, now+seconds)
@@ -49,7 +60,7 @@ export class GameAudio {
   }
 
   update(s: SimState) {
-    if (!this.ctx) return
+    if (!this.ctx || this.ctx.state === 'closed') return
     const p = s.player, now = this.ctx.currentTime, hot = p.condition === 'Overheated'
     this.filter.frequency.setTargetAtTime(p.arActive ? 950 : 16000, now, 0.04)
     this.hum.frequency.setTargetAtTime(p.arActive ? 48 : 92, now, 0.05)
@@ -66,11 +77,11 @@ export class GameAudio {
   }
 
   silence() {
-    if (this.ctx) this.thrust.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02)
+    if (this.ctx && this.ctx.state !== 'closed') this.thrust.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02)
   }
 
   dispose() {
-    if (!this.ctx) return
+    if (!this.ctx || this.ctx.state === 'closed') return
     for (const voice of this.voices) { voice.stop(); voice.disconnect() }
     this.voices.clear()
     this.hum.stop()
@@ -78,7 +89,7 @@ export class GameAudio {
     this.thrust.disconnect()
     this.filter.disconnect()
     this.master.disconnect()
-    void this.ctx.close()
+    void this.ctx.close().catch(() => {})
     this.ctx = undefined
   }
 }
