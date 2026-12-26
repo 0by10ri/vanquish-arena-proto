@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { shoot, view } from './collision'
-import { BOOST_DRAIN, BOOST_SPEED, MAX_EN, MELEE_COST, PLAYER_RADIUS } from './constants'
+import { BOOST_DRAIN, BOOST_SPEED, MAX_EN, MELEE_COST, PLAYER_RADIUS, SPEED } from './constants'
 import { createInitialSimState, resetSimState, stepSimulation } from './simulation'
 import type { InputFrame } from './types'
 
@@ -10,6 +10,19 @@ function run() {
   resetSimState(s)
   return s
 }
+
+describe('movement speed', () => {
+  it.each([
+    [0.5, 0, false, SPEED / 2],
+    [1, 0, false, SPEED],
+    [1, 1, false, SPEED],
+    [0.5, 0, true, BOOST_SPEED]
+  ] as const)('forward %s, right %s, boost %s', (forward, right, boost, speed) => {
+    const s = run(), { x, z } = s.player.pos
+    stepSimulation(s, { ...idle, forward, right, boost }, 0.04)
+    expect(Math.hypot(s.player.pos.x - x, s.player.pos.z - z)).toBeCloseTo(speed * 0.04)
+  })
+})
 
 describe('time and energy', () => {
   it.each([NaN, -1, Infinity, 5])('bounds dt %s', dt => {

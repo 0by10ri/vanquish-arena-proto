@@ -20,7 +20,14 @@ export function createHud(root: HTMLElement, action: (restart: boolean, mode: In
     </div>
     <div id="touch" hidden>
       <div id="stick"><div id="knob"></div></div>
-      <button type="button" id="pause">Pause</button>
+      <div class="actions">
+        <button type="button" data-role="aimBtn">AIM / AR</button>
+        <button type="button" data-role="melee">MELEE</button>
+        <button type="button" data-role="boost">BOOST</button>
+        <button type="button" data-role="fire">SHOOT</button>
+        <button type="button" data-role="evade">EVADE</button>
+      </div>
+      <button type="button" id="pause">PAUSE</button>
     </div>
     <section><article>
       <small>ARS &nbsp; / &nbsp; TRAINING ARENA &nbsp; 01</small>
@@ -41,11 +48,18 @@ export function createHud(root: HTMLElement, action: (restart: boolean, mode: In
   canvas.tabIndex = -1
   let previous = ''
   mute.onclick = () => audio.toggle()
+  const controls = root.querySelector('.controls')!, desktopHints = controls.innerHTML
+  const touchHints = 'Left stick move · Drag right / buttons to aim · Hold BOOST + AIM/AR for slow-mo · SHOOT / EVADE / MELEE'
+  if (matchMedia('(pointer: coarse)').matches) controls.textContent = touchHints
+  let currentMode: InputMode = 'desktop'
   let lastPointerType = ''
   button.onpointerdown = e => { lastPointerType = e.pointerType }
-  button.onpointercancel = () => { lastPointerType = '' }
-  button.onclick = e => {
-    const mode = e.detail > 0 && lastPointerType === 'touch' ? 'touch' : 'desktop'
+  button.onpointercancel = button.onkeydown = () => { lastPointerType = '' }
+  button.onclick = () => {
+    const mode = lastPointerType === 'touch' ? 'touch' : 'desktop'
+    currentMode = mode
+    root.classList.toggle('touch', currentMode === 'touch')
+    controls.innerHTML = currentMode === 'touch' ? touchHints : desktopHints
     lastPointerType = ''
     action(previous !== 'Paused', mode)
   }

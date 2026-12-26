@@ -1,6 +1,6 @@
 import type { InputFrame } from '../sim/types'
 
-import { STICK_RADIUS, TouchController } from './touch'
+import { STICK_RADIUS, TouchController, type TouchRole } from './touch'
 
 export type InputMode = 'desktop' | 'touch'
 
@@ -9,7 +9,7 @@ export class Input {
   private touch = new TouchController()
   private surface = document.querySelector<HTMLElement>('#touch')!
   private knob = document.querySelector<HTMLElement>('#knob')!
-  private captured = new Set<number>()
+  private captured = new Map<number, HTMLButtonElement | null>()
   private keys = new Set<string>()
   private dx = 0
   private dy = 0
@@ -35,15 +35,21 @@ export class Input {
     document.addEventListener('visibilitychange', () => { if (document.hidden) interrupt() }, opts)
 
     const surface = this.surface, stick = surface.querySelector<HTMLElement>('#stick')!
-    const pauseButton = surface.querySelector<HTMLButtonElement>('#pause')!
     const touching = (e: PointerEvent) => this.mode === 'touch' && !surface.hidden && e.pointerType === 'touch'
-    pauseButton.addEventListener('pointerdown', e => { if (touching(e)) interrupt() }, opts)
+    surface.addEventListener('contextmenu', e => e.preventDefault(), opts)
+    surface.querySelector('#pause')!.addEventListener('click', () => { if (!surface.hidden) interrupt() }, opts)
     surface.addEventListener('pointerdown', e => {
-      if (!touching(e) || e.target === pauseButton) return
+      if (!touching(e) || this.captured.has(e.pointerId)) return
+      const target = e.target as Element
+      const button = target.closest<HTMLButtonElement>('[data-role]')
+      if (!button && target.closest('#pause')) return interrupt()
       const { pointerId, clientX: x, clientY: y } = e
       surface.setPointerCapture(pointerId)
-      this.captured.add(pointerId)
-      if (x < surface.clientWidth / 2) {
+      this.captured.set(pointerId, button)
+      if (button) {
+        this.touch.down(pointerId, button.dataset.role as TouchRole, x, y)
+        button.classList.add('active')
+      } else if (x < surface.clientWidth * 0.45) {
         const rect = stick.getBoundingClientRect()
         this.touch.down(pointerId, 'stick', x, y, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })
       } else this.touch.down(pointerId, 'aim', x, y)
@@ -55,7 +61,9 @@ export class Input {
       this.drawStick()
     }, opts)
     const release = (e: PointerEvent) => {
+      const button = this.captured.get(e.pointerId)
       if (!this.captured.delete(e.pointerId)) return
+      if (button && ![...this.captured.values()].includes(button)) button.classList.remove('active')
       if (e.type === 'pointerup') this.touch.up(e.pointerId)
       else this.touch.cancel(e.pointerId)
       this.drawStick()
@@ -118,7 +126,8 @@ export class Input {
     this.fire = this.aim = false
     this.dx = this.dy = 0
     this.tap = this.evade = this.melee = false
-    for (const id of this.captured) {
+    for (const [id, button] of this.captured) {
+      button?.classList.remove('active')
       if (this.surface.hasPointerCapture(id)) this.surface.releasePointerCapture(id)
     }
     this.captured.clear()
