@@ -9,6 +9,7 @@ export class ArenaScene {
   private scene = new T.Scene()
   private camera = new T.PerspectiveCamera(68, 1, 0.08, 125)
   private entities = new Entities(this.scene)
+  private reduced = matchMedia('(prefers-reduced-motion: reduce)')
   private grid = new T.GridHelper(52, 26, 0x38bade, 0x345675)
   private listeners = new AbortController()
 
@@ -53,7 +54,7 @@ export class ArenaScene {
     const { camera, direction } = view(p, s.cameraDistance)
     c.position.copy(camera)
     c.lookAt(camera.x+direction.x, camera.y+direction.y, camera.z+direction.z)
-    c.fov += ((p.arActive ? 54 : p.boostActive ? 86 : 68)-c.fov) * (1-Math.exp(-10*dt))
+    c.fov += ((p.aiming ? 54 : p.boostActive && !this.reduced.matches ? 86 : 68)-c.fov) * (1-Math.exp(-10*dt))
     c.updateProjectionMatrix()
     this.entities.update(s, dt)
     this.renderer.render(this.scene, c)

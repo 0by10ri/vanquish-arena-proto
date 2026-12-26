@@ -46,4 +46,23 @@ p { font-size: 15px }
 button { border: none; padding: 14px; width: 100%; background: var(--hud-accent); color: var(--hud-ground); text-transform: uppercase; font-weight: 900; letter-spacing: 0.16em; cursor: pointer }
 button:hover { background: var(--hud-text) }
 button:disabled { opacity: 0.5; cursor: default }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+canvas:focus { outline: none }
+progress { width: clamp(40px, 10vw, 80px); accent-color: var(--hud-accent); vertical-align: middle }
+.ar .shade { backdrop-filter: saturate(0.75) }
+.damage { position: absolute; inset: 0; opacity: var(--damage); background: radial-gradient(transparent 38%, #ff1336bd) }
+.hot strong { background: var(--hud-ground); padding: 4px }
+section { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) }
+article { max-height: 100%; overflow-y: auto }
+#records { color: var(--hud-accent); font: bold 13px/1.6 monospace }
+#mute { margin-top: 8px; color: var(--hud-text); background: transparent; border: 1px solid var(--hud-border) }
+button:focus-visible { outline: 2px solid white; outline-offset: 2px }
+@media (max-width: 768px), (max-height: 440px) {
+  header { top: 6px; padding: 8px 0; font-size: clamp(9px, 2.5vw, 12px) }
+  .sight { width: min(108px, 36vh) }
+  .controls { margin: 12px 0; font-size: 12px }
+}
+@media (max-width: 390px) { header span:nth-child(2) { display: none } }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important }
+  .damage { opacity: calc(var(--damage) * 0.35) }
+}

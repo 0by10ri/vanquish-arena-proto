@@ -50,6 +50,17 @@ export function obstacle(o: Vec, d: Vec, pad = 0) {
   return t
 }
 
+export function cylinder(o: Vec, d: Vec, pos: Vec, radius: number, height: number) {
+  const v = add(pos, o, -1)
+  const a = d.x*d.x + d.z*d.z, b = v.x*d.x + v.z*d.z
+  const c = v.x*v.x + v.z*v.z - radius*radius
+  const root = Math.sqrt(b*b - a*c)
+  const [low, high] = slab(o.y-pos.y-height/2, d.y, height/2)
+  const entry = Math.max(0, low, a ? (b-root)/a : c <= 0 ? 0 : Infinity)
+  const exit = Math.min(high, a ? (b+root)/a : Infinity)
+  return entry <= exit ? entry : Infinity
+}
+
 function trace(o: Vec, d: Vec, enemies: EnemyState[]) {
   const wall = obstacle(o, d)
   let t = wall, enemy: EnemyState | undefined, weak = false
@@ -59,13 +70,7 @@ function trace(o: Vec, d: Vec, enemies: EnemyState[]) {
     v.y += height
     const along = dot(v, d), disc = along*along - dot(v, v) + core*core
     const sphere = disc >= 0 && along + Math.sqrt(disc) >= 0 ? Math.max(0, along - Math.sqrt(disc)) : Infinity
-    const a = d.x*d.x + d.z*d.z, b = v.x*d.x + v.z*d.z
-    const c = v.x*v.x + v.z*v.z - radius*radius
-    const root = Math.sqrt(b*b - a*c)
-    const [low, high] = slab(o.y-e.pos.y-height/2, d.y, height/2)
-    const entry = Math.max(0, low, a ? (b-root)/a : c <= 0 ? 0 : Infinity)
-    const exit = Math.min(high, a ? (b+root)/a : Infinity)
-    const body = entry <= exit ? entry : Infinity
+    const body = cylinder(o, d, e.pos, radius, height)
     const near = Math.min(body, sphere)
     if (near < t) {
       t = near

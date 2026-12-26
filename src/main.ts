@@ -1,4 +1,6 @@
 import './style.css'
+import { GameAudio } from './io/audio'
+import { loadRecords, recordRun } from './io/storage'
 import { Input } from './io/input'
 import { ArenaScene } from './render/scene'
 import { createInitialSimState, resetSimState, stepSimulation } from './sim/simulation'
@@ -7,7 +9,9 @@ import { createHud } from './ui/hud'
 class GameApp {
   private canvas = document.querySelector('canvas')!
   private state = createInitialSimState()
-  private hud = createHud(document.querySelector('main')!, () => this.start(this.state.phase !== 'Paused'))
+  private audio = new GameAudio()
+  private records = loadRecords()
+  private hud = createHud(document.querySelector('main')!, () => this.start(this.state.phase !== 'Paused'), this.records, this.audio)
   private scene?: ArenaScene
   private input?: Input
   private lastTimestamp?: number
@@ -31,13 +35,19 @@ class GameApp {
     }
     this.input = new Input(this.canvas, this.pause, () => this.start(true), this.locked, this.failed)
     window.addEventListener('resize', this.resize)
+    window.addEventListener('keydown', this.mute)
     this.raf = requestAnimationFrame(this.frame)
+  }
+
+  private mute = (e: KeyboardEvent) => {
+    if (!e.repeat && e.code === 'KeyM') this.audio.toggle()
   }
 
   private resize = () => this.scene?.resize()
 
   private start(restart: boolean) {
     if (this.destroyed || this.lost || this.pending || !this.scene) return
+    this.audio.unlock()
     this.input?.clear()
     this.notice = ''
     const generation = ++this.generation
@@ -73,6 +83,7 @@ class GameApp {
 
   private pause = () => {
     if (this.state.phase === 'Active') this.state.phase = 'Paused'
+    this.audio.silence()
     this.generation++
     this.pending = undefined
     this.input?.clear()
@@ -86,7 +97,11 @@ class GameApp {
     this.lastTimestamp = timestamp
     if (s.phase === 'Active') {
       stepSimulation(s, this.input!.sample(), dt)
-      if (this.state.phase !== 'Active') this.pause()
+      this.audio.update(s)
+      if (this.state.phase !== 'Active') {
+        recordRun(this.records, s)
+        this.pause()
+      }
     }
     if (!this.lost) this.scene!.render(s, dt)
     s.events.length = 0
@@ -100,6 +115,8 @@ class GameApp {
     this.pause()
     cancelAnimationFrame(this.raf)
     window.removeEventListener('resize', this.resize)
+    window.removeEventListener('keydown', this.mute)
+    this.audio.dispose()
     this.input?.dispose()
     this.scene?.dispose()
     document.querySelector('main')!.replaceChildren()

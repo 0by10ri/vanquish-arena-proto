@@ -2,6 +2,7 @@ import { AR_DRAIN, BOOST_DRAIN, COMBINED_DRAIN, MAX_EN, MELEE_COST, RECOVERY, RE
 import type { InputFrame, PlayerState } from './types'
 
 export function updateEnergy(p: PlayerState, input: InputFrame, dt: number) {
+  p.aiming = input.aim
   p.energy = Math.max(0, Math.min(MAX_EN, p.energy))
   if (p.condition === 'Overheated') {
     p.boostActive = p.arActive = false
@@ -17,7 +18,7 @@ export function updateEnergy(p: PlayerState, input: InputFrame, dt: number) {
   p.blockBoost &&= input.boost
   p.blockAim &&= input.aim
   p.boostActive = input.boost && !p.blockBoost
-  p.arActive = input.aim && !p.blockAim
+  p.arActive = input.aim && !p.blockAim && (p.boostActive || p.evadeTime > 0)
   const melee = input.melee && !p.meleeCooldown && p.energy >= MELEE_COST
   const drain = p.boostActive ? (p.arActive ? COMBINED_DRAIN : BOOST_DRAIN) : p.arActive ? AR_DRAIN : 0
   if (drain || melee) {

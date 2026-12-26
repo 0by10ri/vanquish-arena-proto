@@ -13,5 +13,6 @@ export const ARENA_COVERS: CoverBox[] = [-1, 1].flatMap(side => [
 ])
 export const ROBOT = {
   Scout: { radius: 0.54, height: 1.45, core: 0.3 },
+  Heavy: { radius: 1.12, height: 2.35, core: 0.48 },
   Trooper: { radius: 0.78, height: 1.95, core: 0.36 }
 }

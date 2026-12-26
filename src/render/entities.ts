@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { Effects } from './effects'
 import { ROBOT } from '../sim/constants'
 import type { EnemyState, SimState } from '../sim/types'
 
@@ -8,9 +9,8 @@ export class Entities {
   private materials = new Map<string, T.MeshStandardMaterial>()
   private player = new T.Group()
   private jets = new T.Group()
-  private robots: { root: T.Group; kind: EnemyState['kind']; armor: T.Mesh[] }[] = []
-  private effects: { mesh: T.Mesh; velocity: T.Vector3; life: number }[] = []
-  private cursor = 0
+  private robots: { root: T.Group; kind: EnemyState['kind']; armor: T.Mesh[]; eye: T.Mesh; color: string }[] = []
+  private effects: Effects
   private flash = this.paint('#ffffff', true)
 
   private paint(color: string, lit = false) {
@@ -49,30 +49,31 @@ export class Entities {
       this.box(p, cyan, side*0.24, 1.24, 0.42, 0.09, 0.4, 0.03, true)
       this.box(this.jets, cyan, side*0.24, 1.12, 0.92, 0.12, 0.12, 1.1, true)
     }
-    for (let i = 0; i < 64; i++) {
-      const mesh = this.box(scene, '#ffad38', 0, 0, 0, 1, 1, 1, true)
-      mesh.visible = false
-      this.effects.push({ mesh, velocity: new T.Vector3(), life: 0 })
+    this.effects = new Effects(scene)
+    for (const kind of ['Scout', 'Trooper', 'Heavy'] as const) {
+      for (let i = 0; i < (kind === 'Heavy' ? 2 : 3); i++) this.robot(kind)
     }
   }
 
   private robot(kind: EnemyState['kind']) {
     const root = new T.Group(), { radius: r, height: h, core } = ROBOT[kind]
-    const heavy = kind === 'Trooper'
-    const armor = [this.box(root, '#a64a36', 0, h*0.64, 0, r*1.5, h*0.65, r*1.35)]
+    const heavy = kind === 'Heavy', color = heavy ? '#69355c' : '#a64a36'
+    const armor = [this.box(root, color, 0, h*0.64, 0, r*(heavy ? 1.9 : 1.5), h*0.65, r*1.35)]
     for (const side of [-1, 1]) {
       this.box(root, '#293447', side*r*0.45, h*0.22, 0, r*0.49, h*0.44, r)
-      armor.push(this.box(root, '#a64a36', side*r*0.92, h*0.72, 0, r*0.52, heavy ? 0.97 : 0.23, r))
+      armor.push(this.box(root, color, side*r*0.92, h*0.72, 0, r*0.52, kind === 'Scout' ? 0.23 : 0.97, r))
+      if (heavy) {
+        this.box(root, '#293447', side*r, h*0.88, 0, 0.82, 0.5, 1.5)
+        armor.push(this.box(root, color, side*0.82, h, 0, 0.58, 0.86, 1.14))
+      }
       this.box(root, '#ff6620', side*r*0.92, h*0.73, r*0.51, 0.1, 0.18, 0.05, true)
     }
-    const eye = new T.Mesh(this.ball, this.paint('#ff5a10', true))
+    const eye = new T.Mesh(this.ball, this.paint(heavy ? '#ff1588' : '#ff5a10', true))
     eye.position.y = h
     eye.scale.setScalar(core)
     root.add(eye)
     this.scene.add(root)
-    const model = { root, kind, armor }
-    this.robots.push(model)
-    return model
+    this.robots.push({ root, kind, armor, eye, color })
   }
 
   update(s: SimState, dt: number) {
@@ -83,45 +84,24 @@ export class Entities {
     this.jets.visible = p.boostActive
     for (const model of this.robots) model.root.visible = false
     for (const e of s.enemies) {
-      const model = this.robots.find(m => !m.root.visible && m.kind === e.kind) ?? this.robot(e.kind)
+      const model = this.robots.find(m => !m.root.visible && m.kind === e.kind)!
       model.root.visible = true
       model.root.position.copy(e.pos)
       model.root.lookAt(p.pos.x, 0, p.pos.z)
-      for (const part of model.armor) part.material = e.hitFlashTimer ? this.flash : this.paint('#a64a36')
+      model.eye.material = e.telegraphTimer ? this.flash : this.paint(e.kind === 'Heavy' ? '#ff1588' : '#ff5a10', true)
+      model.eye.scale.setScalar(ROBOT[e.kind].core * (e.telegraphTimer ? 1.4 : 1))
+      for (const part of model.armor) part.material = e.hitFlashTimer ? this.flash : this.paint(model.color)
     }
-    for (const fx of this.effects) {
-      if (!fx.mesh.visible) continue
-      fx.mesh.position.addScaledVector(fx.velocity, dt)
-      fx.mesh.visible = (fx.life -= dt) > 0
-    }
-    for (const event of s.events) {
-      const count = event.type === 'shot' ? 1 : event.type === 'destroy' ? 20 : 6
-      for (let i = 0; i < count; i++) {
-        const fx = this.effects[this.cursor++ % this.effects.length], mesh = fx.mesh
-        mesh.visible = true
-        if (event.type === 'shot') {
-          fx.life = 0.055
-          fx.velocity.setScalar(0)
-          mesh.position.copy(event.from).lerp(event.to, 0.5)
-          mesh.scale.set(0.024, 0.024, mesh.position.distanceTo(event.to)*2)
-          mesh.lookAt(event.to.x, event.to.y, event.to.z)
-        } else {
-          fx.life = 0.22
-          mesh.position.copy(event.at)
-          mesh.scale.setScalar(0.08)
-          fx.velocity.randomDirection().multiplyScalar(6)
-        }
-      }
-    }
+    this.effects.update(s, dt)
   }
 
   reset() {
-    this.cursor = 0
-    for (const fx of this.effects) fx.mesh.visible = false
+    this.effects.reset()
     for (const model of this.robots) model.root.visible = false
   }
 
   dispose() {
+    this.effects.dispose()
     this.cube.dispose()
     this.ball.dispose()
     for (const material of this.materials.values()) material.dispose()
