@@ -1,7 +1,7 @@
 import './style.css'
 import { GameAudio } from './io/audio'
 import { loadRecords, recordRun } from './io/storage'
-import { Input } from './io/input'
+import { Input, type InputMode } from './io/input'
 import { ArenaScene } from './render/scene'
 import { createInitialSimState, resetSimState, stepSimulation } from './sim/simulation'
 import { createHud } from './ui/hud'
@@ -11,7 +11,7 @@ class GameApp {
   private state = createInitialSimState()
   private audio = new GameAudio()
   private records = loadRecords()
-  private hud = createHud(document.querySelector('main')!, () => this.start(this.state.phase !== 'Paused'), this.records, this.audio)
+  private hud = createHud(document.querySelector('main')!, (restart, mode) => this.start(restart, mode), this.records, this.audio)
   private scene?: ArenaScene
   private input?: Input
   private lastTimestamp?: number
@@ -33,7 +33,7 @@ class GameApp {
       this.hud(this.state, 'WebGL 2 unavailable. Enable hardware acceleration and reload.', true)
       return
     }
-    this.input = new Input(this.canvas, this.pause, () => this.start(true), this.locked, this.failed)
+    this.input = new Input(this.canvas, this.pause, mode => this.start(true, mode), this.locked, this.failed)
     window.addEventListener('resize', this.resize)
     window.addEventListener('keydown', this.mute)
     this.raf = requestAnimationFrame(this.frame)
@@ -45,12 +45,17 @@ class GameApp {
 
   private resize = () => this.scene?.resize()
 
-  private start(restart: boolean) {
-    if (this.destroyed || this.lost || this.pending || !this.scene) return
+  private start(restart: boolean, mode: InputMode) {
+    if (this.destroyed || this.lost || !this.scene || (this.pending && mode === 'desktop')) return
     this.audio.unlock()
     this.input?.clear()
     this.notice = ''
     const generation = ++this.generation
+    if (mode === 'touch') {
+      this.pending = undefined
+      if (document.pointerLockElement) document.exitPointerLock()
+      return this.activate(restart, mode)
+    }
     this.pending = { restart, generation }
     if (document.pointerLockElement === this.canvas) return this.locked()
     try {
@@ -68,21 +73,30 @@ class GameApp {
 
   private locked = () => {
     if (!this.pending || this.pending.generation !== this.generation) {
-      if (this.state.phase !== 'Active') document.exitPointerLock()
+      document.exitPointerLock()
       return
     }
-    if (this.pending.restart) {
+    const { restart } = this.pending
+    this.pending = undefined
+    this.activate(restart, 'desktop')
+  }
+
+  private activate(restart: boolean, mode: InputMode) {
+    if (restart) {
       resetSimState(this.state)
       this.scene?.reset()
     }
-    this.pending = undefined
     this.state.phase = 'Active'
     this.lastTimestamp = undefined
-    this.input?.clear()
+    this.input?.setMode(mode)
   }
 
   private pause = () => {
     if (this.state.phase === 'Active') this.state.phase = 'Paused'
+    this.endActiveSession()
+  }
+
+  private endActiveSession() {
     this.audio.silence()
     this.generation++
     this.pending = undefined
@@ -100,7 +114,7 @@ class GameApp {
       this.audio.update(s)
       if (this.state.phase !== 'Active') {
         recordRun(this.records, s)
-        this.pause()
+        this.endActiveSession()
       }
     }
     if (!this.lost) this.scene!.render(s, dt)

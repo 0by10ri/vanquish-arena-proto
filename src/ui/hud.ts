@@ -1,10 +1,11 @@
 import { MAX_EN, RECOVERY } from '../sim/constants'
 import type { SimState } from '../sim/types'
 
+import type { InputMode } from '../io/input'
 import type { Records } from '../io/storage'
 import type { GameAudio } from '../io/audio'
 
-export function createHud(root: HTMLElement, action: () => void, records: Records, audio: GameAudio) {
+export function createHud(root: HTMLElement, action: (restart: boolean, mode: InputMode) => void, records: Records, audio: GameAudio) {
   root.innerHTML = `
     <div class="shade"></div>
     <div class="damage"></div>
@@ -17,26 +18,37 @@ export function createHud(root: HTMLElement, action: () => void, records: Record
         <path class="cross" d="M37 50h8m10 0h8M50 37v8m0 10v8M49 50h2"/>
       </svg><strong></strong>
     </div>
+    <div id="touch" hidden>
+      <div id="stick"><div id="knob"></div></div>
+      <button type="button" id="pause">Pause</button>
+    </div>
     <section><article>
       <small>ARS &nbsp; / &nbsp; TRAINING ARENA &nbsp; 01</small>
       <h1></h1><p></p>
       <div class="controls">WASD move · Shift slide · Space evade<br>Mouse fire / aim · Aim + slide or evade for AR · F / E melee<br>P / Esc pause · R restart</div>
       <p id="records"></p>
-      <button type="button"></button>
+      <button type="button" id="start"></button>
       <button type="button" id="mute"></button>
     </article></section>`
   const [wave, units, score] = root.querySelectorAll('b')
   const time = root.querySelector('time')!, gauge = root.querySelector('use')!
   const label = root.querySelector('strong')!, title = root.querySelector('h1')!
   const panel = root.querySelector('section')!, message = root.querySelector('p')!
-  const button = root.querySelector('button')!
+  const button = root.querySelector<HTMLButtonElement>('#start')!
   const mute = root.querySelector<HTMLButtonElement>('#mute')!, sound = root.querySelector('#sound')!
   const hp = root.querySelector('progress')!, best = root.querySelector('#records')!
   const canvas = document.querySelector('canvas')!
   canvas.tabIndex = -1
   let previous = ''
   mute.onclick = () => audio.toggle()
-  button.onclick = action
+  let lastPointerType = ''
+  button.onpointerdown = e => { lastPointerType = e.pointerType }
+  button.onpointercancel = () => { lastPointerType = '' }
+  button.onclick = e => {
+    const mode = e.detail > 0 && lastPointerType === 'touch' ? 'touch' : 'desktop'
+    lastPointerType = ''
+    action(previous !== 'Paused', mode)
+  }
   return (s: SimState, notice = '', unavailable = false) => {
     const p = s.player, hot = p.condition === 'Overheated', active = s.phase === 'Active'
     root.classList.toggle('playing', active)

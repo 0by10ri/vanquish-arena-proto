@@ -54,6 +54,11 @@ progress { width: clamp(40px, 10vw, 80px); accent-color: var(--hud-accent); vert
 .hot strong { background: var(--hud-ground); padding: 4px; border: 1px solid var(--hud-danger); border-radius: 2px }
 section { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) }
 article { max-height: 100%; overflow-y: auto }
+#touch { position: absolute; inset: 0; pointer-events: auto; touch-action: none; user-select: none }
+#stick, #knob { position: absolute; border-radius: 50%; pointer-events: none }
+#stick { left: 8%; bottom: 10%; width: 104px; height: 104px; outline: 2px solid var(--hud-border); background: #101b2844 }
+#knob { inset: 32px; background: var(--hud-accent); opacity: 0.65 }
+#pause { position: absolute; top: 54px; right: 12px; width: auto; background: var(--hud-surface); color: var(--hud-text) }
 #records { color: var(--hud-accent); font: bold 13px/1.6 monospace }
 #mute { margin-top: 8px; color: var(--hud-text); background: transparent; border: 1px solid var(--hud-border) }
 button:focus-visible { outline: 2px solid white; outline-offset: 2px }
