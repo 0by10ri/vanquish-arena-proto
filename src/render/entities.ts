@@ -76,12 +76,13 @@ export class Entities {
     this.robots.push({ root, kind, armor, eye, color })
   }
 
-  update(s: SimState, dt: number) {
+  update(s: SimState, dt: number, reduced = false) {
     const p = s.player
     this.player.position.copy(p.pos)
-    this.player.rotation.set(p.boostActive ? -0.65 : 0, -p.yaw, 0, 'YXZ')
-    this.player.scale.y = p.boostActive ? 0.65 : 1
+    this.player.position.y = p.boostActive ? -0.18 : 0
+    this.player.rotation.set(p.boostActive ? -0.58 : 0, -p.yaw, 0, 'YXZ')
     this.jets.visible = p.boostActive
+    this.jets.scale.z = p.boostActive && !reduced ? 1.05 + 0.2*Math.sin(s.elapsed*72) : 1
     for (const model of this.robots) model.root.visible = false
     for (const e of s.enemies) {
       const model = this.robots.find(m => !m.root.visible && m.kind === e.kind)!

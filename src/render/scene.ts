@@ -19,11 +19,13 @@ export class ArenaScene {
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); context(true) }, opts)
     canvas.addEventListener('webglcontextrestored', () => context(false), opts)
     const scene = this.scene, box = this.entities.box.bind(this.entities)
-    scene.background = new T.Color('#112139')
-    scene.fog = new T.Fog('#213651', 20, 65)
+    scene.background = new T.Color('#0c1524')
+    scene.fog = new T.Fog(scene.background, 22, 68)
     const sun = new T.DirectionalLight(0xffedde, 2.5)
     sun.position.set(10, 18, 6)
-    scene.add(new T.HemisphereLight(0xdaf6ff, 0x7794bb, 1.8), sun, this.grid)
+    const rim = new T.DirectionalLight(0x44c8ff, 0.9)
+    rim.position.set(-10, 12, -8)
+    scene.add(new T.HemisphereLight(0xdaf6ff, 0x7794bb, 1.8), sun, rim, this.grid)
     box(scene, '#16263a', 0, -0.11, 0, 52, 0.2, 52)
     for (const side of [-1, 1]) {
       const edge = side * (BOUND+0.25)
@@ -56,7 +58,7 @@ export class ArenaScene {
     c.lookAt(camera.x+direction.x, camera.y+direction.y, camera.z+direction.z)
     c.fov += ((p.aiming ? 54 : p.boostActive && !this.reduced.matches ? 86 : 68)-c.fov) * (1-Math.exp(-10*dt))
     c.updateProjectionMatrix()
-    this.entities.update(s, dt)
+    this.entities.update(s, dt, this.reduced.matches)
     this.renderer.render(this.scene, c)
   }
 

@@ -9,7 +9,9 @@ export class Effects {
   private glow = new T.InstancedMesh(new T.SphereGeometry(0.26, 10, 8), new T.MeshBasicMaterial({
     color: 0xff3412, transparent: true, opacity: 0.62, blending: T.AdditiveBlending, depthWrite: false
   }), 64)
-  private rings = new T.InstancedMesh(new T.RingGeometry(0.94, 1, 48), this.material, 1)
+  private rings = new T.InstancedMesh(new T.RingGeometry(0.94, 1, 48), new T.MeshBasicMaterial({
+    color: 0x38e8ff, side: T.DoubleSide, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false
+  }), 1)
   private particles = Array.from({ length: 192 }, () => ({
     pose: new T.Object3D(), velocity: new T.Vector3(), life: 0, color: new T.Color()
   }))
@@ -77,6 +79,7 @@ export class Effects {
     }
     this.rings.count = this.ringLife > 0 ? 1 : 0
     if (this.ringLife > 0) {
+      this.rings.material.opacity = 0.85 * (this.ringLife / 0.32)
       this.ring.scale.setScalar(0.3 + (0.32-this.ringLife)*10)
       this.ring.updateMatrix()
       this.rings.setMatrixAt(0, this.ring.matrix)
@@ -110,5 +113,6 @@ export class Effects {
     this.material.dispose()
     this.bolts.material.dispose()
     this.glow.material.dispose()
+    this.rings.material.dispose()
   }
 }
